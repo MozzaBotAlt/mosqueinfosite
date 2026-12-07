@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { DEFAULT_SITE_CONFIG, isSiteConfig } from '@/lib/site-config'
+import { DEFAULT_SITE_CONFIG, normalizeSiteConfig } from '@/lib/site-config'
 
 export const runtime = 'nodejs'
 
@@ -33,8 +33,9 @@ export async function GET() {
     const config = result && typeof result === 'object' && 'config' in result
       ? (result as { config: unknown }).config
       : result
-    if (!isSiteConfig(config)) throw new Error('Backend returned invalid settings')
-    return NextResponse.json({ config, backendConfigured: true })
+    const normalizedConfig = normalizeSiteConfig(config)
+    if (!normalizedConfig) throw new Error('Backend returned invalid settings')
+    return NextResponse.json({ config: normalizedConfig, backendConfigured: true })
   } catch {
     return NextResponse.json({ error: 'Unable to load mosque settings from the backend' }, { status: 502 })
   }
@@ -52,14 +53,15 @@ export async function PUT(request: Request) {
 
   try {
     const config: unknown = await request.json()
-    if (!isSiteConfig(config)) {
+    const normalizedConfig = normalizeSiteConfig(config)
+    if (!normalizedConfig) {
       return NextResponse.json({ error: 'Invalid site settings' }, { status: 400 })
     }
 
     const response = await fetch(backendUrl, {
       method: 'PUT',
       headers: backendHeaders(),
-      body: JSON.stringify(config),
+      body: JSON.stringify(normalizedConfig),
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     })

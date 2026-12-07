@@ -21,6 +21,8 @@ export type SiteConfig = {
   mosqueSubtitle: string
   location: string
   timeZone: string
+  prayerZone: string
+  useOfficialPrayerTimes: boolean
   locale: string
   hijriLocale: string
   prayers: PrayerConfig[]
@@ -37,6 +39,8 @@ export function isSiteConfig(value: unknown): value is SiteConfig {
     && isString(config.mosqueSubtitle)
     && isString(config.location)
     && isString(config.timeZone)
+    && isString(config.prayerZone)
+    && typeof config.useOfficialPrayerTimes === 'boolean'
     && isString(config.locale)
     && isString(config.hijriLocale)
     && Array.isArray(config.prayers)
@@ -53,9 +57,11 @@ export function isSiteConfig(value: unknown): value is SiteConfig {
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   mosqueName: 'Masjid Al-Hidayah',
-  mosqueSubtitle: 'Pusat Komuniti Islam · Kuala Lumpur',
-  location: 'Kuala Lumpur, Malaysia',
+  mosqueSubtitle: 'Pusat Komuniti Islam · Kedah',
+  location: 'Kedah, Malaysia',
   timeZone: 'Asia/Kuala_Lumpur',
+  prayerZone: 'KDH06',
+  useOfficialPrayerTimes: true,
   locale: 'en-MY',
   hijriLocale: 'en-MY-u-ca-islamic-umalqura',
   prayers: [
@@ -79,7 +85,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   ],
   slides: [
     {
-      eyebrow: 'MASJID AL-HIDAYAH · KUALA LUMPUR',
+      eyebrow: 'MASJID AL-HIDAYAH · KEDAH',
       title: 'A place to pause.\nA place to belong.',
       text: 'May every step towards the masjid bring peace to your heart.',
       image: '/mosque-dusk.png',
@@ -97,4 +103,16 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       image: '/mosque-dusk.png',
     },
   ],
+}
+
+export function normalizeSiteConfig(value: unknown): SiteConfig | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const config = value as Partial<SiteConfig>
+  const normalized = {
+    ...DEFAULT_SITE_CONFIG,
+    ...config,
+    prayerZone: config.prayerZone ?? DEFAULT_SITE_CONFIG.prayerZone,
+    useOfficialPrayerTimes: config.useOfficialPrayerTimes ?? DEFAULT_SITE_CONFIG.useOfficialPrayerTimes,
+  }
+  return isSiteConfig(normalized) ? normalized : null
 }

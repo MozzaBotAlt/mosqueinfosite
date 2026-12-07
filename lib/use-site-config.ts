@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_SITE_CONFIG, isSiteConfig, type SiteConfig } from '@/lib/site-config'
+import { DEFAULT_SITE_CONFIG, normalizeSiteConfig, type SiteConfig } from '@/lib/site-config'
 
 const STORAGE_KEY = 'mosque-site-config-v1'
 
@@ -10,7 +10,7 @@ function readLocalConfig() {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (!stored) return null
     const config: unknown = JSON.parse(stored)
-    return isSiteConfig(config) ? config : null
+    return normalizeSiteConfig(config)
   } catch {
     return null
   }
@@ -32,8 +32,9 @@ export function useSiteConfig(adminToken: string) {
         if (!response.ok) throw new Error('Could not load settings')
         const result: { config: unknown; backendConfigured: boolean } = await response.json()
         if (!active) return
-        if (!isSiteConfig(result.config)) throw new Error('Backend returned invalid settings')
-        setConfig(result.backendConfigured ? result.config : readLocalConfig() ?? result.config)
+        const backendConfig = normalizeSiteConfig(result.config)
+        if (!backendConfig) throw new Error('Backend returned invalid settings')
+        setConfig(result.backendConfigured ? backendConfig : readLocalConfig() ?? backendConfig)
       } catch {
         if (!active) return
         setConfig(readLocalConfig() ?? DEFAULT_SITE_CONFIG)

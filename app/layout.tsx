@@ -3,16 +3,13 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Surau Raudhatul Muntaqim | Waktu Solat & Makluman',
-  description: 'Paparan maklumat masjid, waktu solat, jadual imam dan pengumuman.',
+  title: 'Waktu Solat & Makluman Masjid',
+  description: 'Waktu solat rasmi JAKIM, jadual imam dan makluman masjid.',
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'dark',
+  themeColor: '#0b1110',
 }
 
 export default function RootLayout({
