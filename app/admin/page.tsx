@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Bell, CalendarDays, Clock3, Image, LockKeyhole, MapPin, Moon, ShieldCheck, Users, X } from 'lucide-react'
 import { useSiteConfig } from '@/lib/use-site-config'
 import type { SiteConfig } from '@/lib/site-config'
+import { MANAGER_TOKEN_KEY, tenantRequest, type TenantSession } from '@/lib/tenant-api'
 
 type AdminTab = 'mosque' | 'prayers' | 'imams' | 'announcements' | 'slides'
 
@@ -20,28 +21,64 @@ export default function AdminPage() {
   const [adminToken, setAdminToken] = useState('')
   const [keyDraft, setKeyDraft] = useState('')
   const [adminError, setAdminError] = useState('')
-  const [tab, setTab] = useState<AdminTab>('mosque')
-  const [announcementDraft, setAnnouncementDraft] = useState('')
-  const { config, setConfig, ready, saveStatus } = useSiteConfig(adminToken)
+  const [checking, setChecking] = useState(true)
+  const [busy, setBusy] = useState(false)
 
-  const updateConfig = <K extends keyof SiteConfig>(key: K, value: SiteConfig[K]) => {
-    setConfig((current) => ({ ...current, [key]: value }))
-  }
+  useEffect(() => {
+    const token = sessionStorage.getItem(MANAGER_TOKEN_KEY)
+    if (token) setAdminToken(token)
+    setChecking(false)
+  }, [])
 
   async function unlockAdmin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAdminError('')
+    setBusy(true)
     try {
-      const response = await fetch('/api/site-config', {
-        method: 'POST',
-        headers: { 'x-admin-token': keyDraft },
-      })
-      if (!response.ok) throw new Error('Invalid admin key')
-      setAdminToken(keyDraft)
+      const result = await tenantRequest<TenantSession>('manager/auth-code', { method: 'POST', body: { code: keyDraft.trim() } })
+      sessionStorage.setItem(MANAGER_TOKEN_KEY, result.token)
+      setAdminToken(result.token)
       setKeyDraft('')
-    } catch {
-      setAdminError('Kunci admin tidak sah atau belum dikonfigurasi.')
-    }
+    } catch (reason) {
+      setAdminError(reason instanceof Error ? reason.message : 'Tidak dapat menyambung.')
+    } finally { setBusy(false) }
+  }
+
+  if (checking) return <main className="tenant-gateway">Memuatkan…</main>
+  if (adminToken) return <AdminEditor key={adminToken} adminToken={adminToken} onLock={() => {
+    sessionStorage.removeItem(MANAGER_TOKEN_KEY)
+    setAdminToken('')
+  }} />
+
+  return (
+    <main className="admin-shell">
+      <header className="admin-topbar">
+        <Link className="admin-back" href="/"><ArrowLeft size={16} />Kembali ke paparan</Link>
+        <div className="admin-brand"><div className="brand-mark"><Moon size={18} /></div><span>PENGURUSAN PAPARAN</span></div>
+      </header>
+        <section className="admin-login">
+          <div className="login-icon"><LockKeyhole size={22} /></div>
+          <div className="section-label">AKSES PENTADBIR</div>
+          <h1>Urus paparan masjid</h1>
+          <p>Masukkan kod akses masjid untuk mengubah waktu solat, jadual imam dan makluman.</p>
+          <form onSubmit={unlockAdmin}>
+            <label htmlFor="admin-key">Kod akses masjid</label>
+            <input id="admin-key" type="password" autoComplete="current-password" maxLength={128} value={keyDraft} onChange={(event) => setKeyDraft(event.target.value)} required />
+            {adminError && <div className="login-error" role="alert">{adminError}</div>}
+            <button className="primary-button" type="submit" disabled={busy}>Buka panel <span aria-hidden="true">→</span></button>
+          </form>
+          <div className="login-foot"><ShieldCheck size={14} /> Akses terhad kepada pentadbir</div>
+        </section>
+    </main>
+  )
+}
+
+function AdminEditor({ adminToken, onLock }: { adminToken: string; onLock: () => void }) {
+  const [tab, setTab] = useState<AdminTab>('mosque')
+  const [announcementDraft, setAnnouncementDraft] = useState('')
+  const { config, setConfig, ready, saveStatus, error, retrySave } = useSiteConfig(adminToken, true)
+  const updateConfig = <K extends keyof SiteConfig>(key: K, value: SiteConfig[K]) => {
+    setConfig((current) => ({ ...current, [key]: value }))
   }
 
   return (
@@ -51,20 +88,10 @@ export default function AdminPage() {
         <div className="admin-brand"><div className="brand-mark"><Moon size={18} /></div><span>PENGURUSAN PAPARAN</span></div>
         <div className={`save-status ${ready ? 'ready' : ''}`}><span />{ready ? saveStatus : 'Memuatkan tetapan…'}</div>
       </header>
-
-      {!adminToken ? (
+      {!ready ? (
         <section className="admin-login">
-          <div className="login-icon"><LockKeyhole size={22} /></div>
-          <div className="section-label">AKSES PENTADBIR</div>
-          <h1>Urus paparan masjid</h1>
-          <p>Masukkan kunci pentadbir untuk mengubah waktu solat, jadual imam dan makluman.</p>
-          <form onSubmit={unlockAdmin}>
-            <label htmlFor="admin-key">Kunci admin</label>
-            <input id="admin-key" type="password" autoComplete="current-password" value={keyDraft} onChange={(event) => setKeyDraft(event.target.value)} required />
-            {adminError && <div className="login-error" role="alert">{adminError}</div>}
-            <button className="primary-button" type="submit">Buka panel <span aria-hidden="true">→</span></button>
-          </form>
-          <div className="login-foot"><ShieldCheck size={14} /> Akses terhad kepada pentadbir</div>
+          <p role="status">{error || 'Memuatkan tetapan…'}</p>
+          <button className="lock-button" onClick={onLock}>Kembali ke log masuk</button>
         </section>
       ) : (
         <div className="admin-layout">
@@ -76,8 +103,11 @@ export default function AdminPage() {
               </button>
             ))}
             <div className="sidebar-bottom">
-              <div className="save-badge"><span />{ready ? saveStatus : 'Memuatkan…'}</div>
-              <button className="lock-button" onClick={() => setAdminToken('')}><LockKeyhole size={14} /> Kunci panel</button>
+              <div className="save-badge" role="status"><span />{saveStatus}</div>
+              {saveStatus.startsWith('Save failed') && <button className="lock-button" onClick={retrySave}>Cuba simpan semula</button>}
+              <button className="lock-button" onClick={() => {
+                if (['Settings loaded', 'Saved to backend'].includes(saveStatus) || window.confirm('Perubahan mungkin belum disimpan. Keluar juga?')) onLock()
+              }}><LockKeyhole size={14} /> Kunci panel</button>
             </div>
           </aside>
 

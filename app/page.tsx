@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Bell, CalendarDays, Clock3, MapPin, Moon, Sun } from 'lucide-react'
 import { useSiteConfig } from '@/lib/use-site-config'
 import type { PrayerConfig } from '@/lib/site-config'
+import { DEVICE_KEY, DISPLAY_CLIENT_KEY, DISPLAY_TOKEN_KEY, tenantRequest, TenantApiError, type TenantSession } from '@/lib/tenant-api'
 
 type LivePrayerResponse = {
   zone: string
@@ -13,11 +14,114 @@ type LivePrayerResponse = {
 }
 
 export default function Page() {
+  const [session, setSession] = useState<TenantSession | null>(null)
+  const [checking, setChecking] = useState(true)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  function unpair() {
+    localStorage.removeItem(DISPLAY_TOKEN_KEY)
+    localStorage.removeItem(DISPLAY_CLIENT_KEY)
+    setSession(null)
+  }
+
+  useEffect(() => {
+    const token = localStorage.getItem(DISPLAY_TOKEN_KEY)
+    const clientKey = localStorage.getItem(DISPLAY_CLIENT_KEY)
+    if (!token || !clientKey) { setChecking(false); return }
+    let active = true
+    tenantRequest<Omit<TenantSession, 'token'>>('session', { token }).then((result) => {
+      if (!active) return
+      if (result.clientKey !== clientKey) {
+        localStorage.removeItem(DISPLAY_TOKEN_KEY)
+        localStorage.removeItem(DISPLAY_CLIENT_KEY)
+        setError('Sesi paparan tidak sah. Sila sambung semula.')
+      } else {
+        setSession({ ...result, token })
+      }
+    }).catch((reason: unknown) => {
+      if (!active) return
+      if (reason instanceof TenantApiError && reason.status === 401) {
+        localStorage.removeItem(DISPLAY_TOKEN_KEY)
+        localStorage.removeItem(DISPLAY_CLIENT_KEY)
+        setError('Sesi tamat. Masukkan kod akses semula.')
+      } else {
+        setError('Tidak dapat mengesahkan paparan. Periksa sambungan dan cuba lagi.')
+      }
+    }).finally(() => { if (active) setChecking(false) })
+    return () => { active = false }
+  }, [])
+
+  async function connect(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const result = await tenantRequest<TenantSession>('auth-code', { method: 'POST', body: { code: code.trim() } })
+      localStorage.setItem(DISPLAY_TOKEN_KEY, result.token)
+      localStorage.setItem(DISPLAY_CLIENT_KEY, result.clientKey)
+      setCode('')
+      setSession(result)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Tidak dapat menyambung paparan.')
+    } finally { setBusy(false) }
+  }
+
+  if (checking) return <main className="tenant-gateway"><p>Memeriksa sambungan paparan…</p></main>
+  if (!session) return (
+    <main className="tenant-gateway">
+      <section className="tenant-gateway-card">
+        <div className="section-label">MOZZABOT · PAPARAN MASJID</div>
+        <h1>Sambungkan paparan</h1>
+        <p>Masukkan kod akses yang diberikan untuk masjid anda.</p>
+        <form onSubmit={connect}>
+          <label htmlFor="display-code">Kod akses</label>
+          <input id="display-code" type="password" autoComplete="off" maxLength={128} value={code} onChange={(event) => setCode(event.target.value)} required />
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <button className="primary-button" disabled={busy}>{busy ? 'Menyambung…' : 'Sambung paparan'}</button>
+        </form>
+        <Link href="/admin">Panel pengurus</Link><span> · </span><Link href="/control">Konsol pemilik</Link>
+      </section>
+    </main>
+  )
+  return <Display session={session} onUnpair={unpair} />
+}
+
+function Display({ session, onUnpair }: { session: TenantSession; onUnpair: () => void }) {
   const [now, setNow] = useState(() => new Date(0))
   const [slideIndex, setSlideIndex] = useState(0)
   const [livePrayers, setLivePrayers] = useState<PrayerConfig[] | null>(null)
   const [prayerStatus, setPrayerStatus] = useState<'loading' | 'live' | 'offline'>('loading')
-  const { config } = useSiteConfig('')
+  const { config, ready, error } = useSiteConfig(session.token)
+
+  useEffect(() => {
+    let presses = 0
+    let resetTimer = 0
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== '0' || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+      window.clearTimeout(resetTimer)
+      if (++presses >= 5) { onUnpair(); return }
+      resetTimer = window.setTimeout(() => { presses = 0 }, 3000)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); window.clearTimeout(resetTimer) }
+  }, [onUnpair])
+
+  useEffect(() => {
+    let deviceId = localStorage.getItem(DEVICE_KEY)
+    if (!deviceId) {
+      deviceId = crypto.randomUUID()
+      localStorage.setItem(DEVICE_KEY, deviceId)
+    }
+    const heartbeat = () => {
+      void tenantRequest('heartbeat', { method: 'POST', token: session.token, body: { deviceId } })
+        .catch((reason) => console.error('Display heartbeat failed:', reason))
+    }
+    heartbeat()
+    const timer = window.setInterval(heartbeat, 60000)
+    return () => window.clearInterval(timer)
+  }, [session.token])
 
   useEffect(() => {
     setNow(new Date())
@@ -107,6 +211,13 @@ export default function Page() {
   }).formatToParts(now).find((part) => part.type === 'timeZoneName')?.value
   const slide = config.slides[slideIndex] ?? config.slides[0]
 
+  if (error || !ready) return (
+    <main className="tenant-gateway"><section className="tenant-gateway-card">
+      <h1>{error ? 'Paparan tidak tersedia' : 'Memuatkan paparan…'}</h1>
+      {error && <><p role="alert">{error}</p><button className="primary-button" onClick={() => window.location.reload()}>Cuba lagi</button><button className="lock-button" onClick={onUnpair}>Putuskan sambungan</button></>}
+    </section></main>
+  )
+
   return (
     <main className="signage-shell">
       <header className="topbar">
@@ -189,6 +300,7 @@ export default function Page() {
           <span className={`source-indicator ${prayerStatus}`} title={prayerStatus === 'live' ? 'Data rasmi JAKIM' : 'Menggunakan jadual simpanan'} />
         </div>
       </footer>
+      <div className="display-credit">Powered by <strong>MozzaBot</strong></div>
     </main>
   )
 }

@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
@@ -310,3 +310,196 @@ a { color: inherit; text-decoration: none; }
   .slide-settings .card-intro { grid-column: auto; }
   .admin-login { padding: 23px; }
 }
+
+/* Premium design refresh */
+:root {
+  --premium-bg: #06070b;
+  --premium-surface: #121621;
+  --premium-surface-raised: #181e2a;
+  --premium-text: #f3f5f8;
+  --premium-muted: #a4adbc;
+  --premium-line: rgba(255, 255, 255, 0.14);
+  --premium-accent: #d90d1f;
+  --premium-accent-soft: rgba(217, 13, 31, 0.18);
+  --premium-glow: 0 22px 60px rgba(0, 0, 0, 0.36);
+}
+
+:root,
+html[data-theme='dark'],
+.dark {
+  --background: var(--premium-bg);
+  --bg: var(--premium-bg);
+  --paper: var(--premium-bg);
+  --surface: var(--premium-surface);
+  --panel: var(--premium-surface);
+  --panel-raised: var(--premium-surface-raised);
+  --foreground: var(--premium-text);
+  --text: var(--premium-text);
+  --ink: var(--premium-text);
+  --muted: var(--premium-muted);
+  --line: var(--premium-line);
+  --primary: var(--premium-accent);
+  --accent: var(--premium-accent);
+  --accent-dark: #f24a57;
+  --header-bg: color-mix(in srgb, var(--premium-bg) 86%, #1a2030 14%);
+}
+
+body {
+  background:
+    radial-gradient(1200px 720px at 90% -12%, rgba(217, 13, 31, 0.13), transparent 60%),
+    radial-gradient(800px 560px at -8% 30%, rgba(255, 255, 255, 0.06), transparent 56%),
+    var(--premium-bg);
+  color: var(--premium-text);
+  font-family: "Inter", "SF Pro Text", "Segoe UI", Arial, sans-serif;
+}
+
+.topbar,
+.site-header,
+.admin-topbar,
+header[role='banner'] {
+  border-bottom-color: var(--premium-line) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.card,
+.panel,
+.subtle-panel,
+.summary-card,
+.feature-card,
+.scanner-card,
+.settings-card,
+.hero-visual,
+.hero-art,
+.artwork-card,
+.announcement-rail,
+.imam-panel,
+.prayer-bar {
+  border-color: var(--premium-line) !important;
+  border-radius: 16px;
+  box-shadow: var(--premium-glow);
+}
+
+.button,
+.button-primary,
+.btn,
+.btn-primary,
+.primary-button,
+.button-secondary,
+.button-tertiary,
+.nav-admin,
+.icon-button,
+.theme-toggle {
+  border-radius: 999px !important;
+}
+
+button:hover,
+.button:hover,
+.button-primary:hover,
+.btn:hover,
+.btn-primary:hover,
+.primary-button:hover,
+.theme-toggle:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+input,
+select,
+textarea,
+.text-input,
+.table-input,
+.mark-input,
+.grade-select {
+  border-color: var(--premium-line) !important;
+  border-radius: 10px;
+}
+
+::selection {
+  background: var(--premium-accent-soft);
+  color: var(--premium-text);
+}
+
+/* Landscape TV canvas: preserve the same layout at 720p, 1080p and 4K. */
+.signage-shell {
+  position: relative;
+  container-type: inline-size;
+  width: min(100vw, 177.7778vh);
+  height: min(100vh, 56.25vw);
+  margin: auto;
+  grid-template-rows: calc(min(1vw, 1.7778vh) * 5.2) minmax(0, 1fr) calc(min(1vw, 1.7778vh) * 7.3);
+  gap: min(1vw, 1.7778vh);
+  padding: 0 calc(min(1vw, 1.7778vh) * 3) calc(min(1vw, 1.7778vh) * 2);
+  background: radial-gradient(ellipse at 85% 0, #241016 0, transparent 40%), linear-gradient(145deg, #0d1018, #080a0f 65%, #151018);
+}
+body:has(.signage-shell) { display: grid; place-items: center; background: #050609; }
+.signage-shell .main-grid { display: grid; grid-template-columns: 24% minmax(0, 1fr); gap: 1cqw; }
+.signage-shell .announcement-rail { display: flex; padding: 1.15cqw; }
+.signage-shell .announcement-rail, .signage-shell .imam-panel { background: linear-gradient(145deg, #171b25, #10131b); }
+.signage-shell .brand-mark { width: 2.5cqw; height: 2.5cqw; background: #21171d; border-color: #70404a; }
+.signage-shell .brand-name { max-width: 40cqw; font-size: 1.15cqw; }
+.signage-shell .brand-sub, .signage-shell .rail-heading, .signage-shell .section-label { font-size: .8cqw; }
+.signage-shell .location, .signage-shell .admin-trigger { display: flex; font-size: .8cqw; }
+.signage-shell .admin-trigger { height: 2.4cqw; padding: 0 .9cqw; }
+.signage-shell .rail-date, .signage-shell .gregorian-small { font-size: .9cqw; }
+.signage-shell .hijri-card { margin-top: 1cqw; padding: 1cqw; background: linear-gradient(135deg, #25202a, #171922); border-color: #49333c; }
+.signage-shell .hijri-label { font-size: .75cqw; }
+.signage-shell .hijri-date { font-size: 2.2cqw; }
+.signage-shell .hijri-date span { font-size: 1.3cqw; }
+.signage-shell .hijri-year { font-size: .85cqw; }
+.signage-shell .announcements { margin-top: 1.2cqw; }
+.signage-shell .announcement { padding: .7cqw 0; }
+.signage-shell .announcement-index { font-size: .8cqw; }
+.signage-shell .announcement p { font-size: 1.05cqw; line-height: 1.4; }
+.signage-shell .rail-footer { font-size: .65cqw; }
+.signage-shell .content-column { height: auto; grid-template-rows: minmax(0, 1fr) 10cqw; gap: 1cqw; }
+.signage-shell .hero { border-radius: 16px; }
+.signage-shell .hero-eyebrow { font-size: .85cqw; }
+.signage-shell .hero h1 { font-size: 3.5cqw; }
+.signage-shell .hero-content { width: 70%; }
+.signage-shell .hero-content p { max-width: 30cqw; font-size: 1.05cqw; }
+.signage-shell .hero-caption { font-size: .58cqw; }
+.signage-shell .imam-panel { padding: 1cqw 1.3cqw; }
+.signage-shell .imam-heading h2 { font-size: 1.2cqw; }
+.signage-shell .imam-date, .signage-shell .imam-prayer, .signage-shell .imam-name { font-size: .85cqw; }
+.signage-shell .imam-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.signage-shell .imam-row:nth-child(n) { display: grid; }
+.signage-shell .prayer-bar { display: flex; gap: 1cqw; padding: .8cqw 1.2cqw; background: linear-gradient(110deg, #241b23, #161923 60%, #20151b); }
+.signage-shell .next-prayer { min-width: 13cqw; }
+.signage-shell .next-label, .signage-shell .iqamah { font-size: .7cqw; }
+.signage-shell .next-name { font-size: 1.15cqw; }
+.signage-shell .next-name span { font-size: .75cqw; }
+.signage-shell .prayer-times { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 .6cqw; border: 0; border-right: 1px solid #48404a; border-left: 1px solid #48404a; }
+.signage-shell .prayer-name { font-size: .8cqw; }
+.signage-shell .prayer-time { font-size: 1.3cqw; }
+.signage-shell .digital-clock { min-width: 9cqw; flex-wrap: nowrap; }
+.signage-shell .digital-clock span:not(.source-indicator) { font-size: 1.15cqw; }
+.signage-shell .digital-clock small { display: inline; font-size: .65cqw; }
+.display-credit { position: absolute; right: 3cqw; bottom: .45cqw; color: #9d98a1; font-size: .52cqw; letter-spacing: .08em; }
+.display-credit strong { color: #e4d9dd; }
+
+.tenant-gateway { display: grid; width: 100%; min-height: 100dvh; place-items: center; padding: 24px; background: radial-gradient(ellipse at 75% 0, #28151b, transparent 48%), #080a0f; }
+.tenant-gateway-card, .control-card { width: min(100%, 520px); padding: 32px; border: 1px solid var(--premium-line); border-radius: 16px; background: #121621; box-shadow: var(--premium-glow); }
+.tenant-gateway-card h1, .control-header h1 { margin: 14px 0; font-family: Georgia, serif; font-size: 32px; font-weight: 400; }
+.tenant-gateway-card p, .control-card p { color: var(--premium-muted); line-height: 1.5; }
+.tenant-gateway-card form, .control-form { display: grid; gap: 12px; margin: 24px 0; }
+.tenant-gateway-card label, .control-form label { color: var(--premium-muted); font-size: 13px; }
+.tenant-gateway-card input, .control-form input { width: 100%; padding: 12px; border: 1px solid var(--premium-line); background: #090c12; color: var(--premium-text); }
+.tenant-gateway-card a, .control-header a { color: #e2bac0; }
+.tenant-gateway-card .lock-button { margin-top: 12px; }
+.control-shell { width: 100%; height: 100dvh; overflow-y: auto; padding: 32px max(24px, 6vw); background: #090b11; }
+.control-header { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: auto auto 24px; }
+.control-header > div:last-child { display: flex; align-items: center; gap: 20px; }
+.control-card { width: min(100%, 1200px); margin: 0 auto 20px; }
+.control-card h2 { margin: 0; font-family: Georgia, serif; font-weight: 400; }
+.control-login { max-width: 520px; }
+.control-register { grid-template-columns: auto minmax(150px, 1fr) auto; align-items: center; }
+.control-table-wrap { overflow-x: auto; }
+.control-table { width: 100%; border-collapse: collapse; text-align: left; }
+.control-table th, .control-table td { padding: 14px 10px; border-bottom: 1px solid var(--premium-line); }
+.control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.control-actions button, .control-card > button:not(.primary-button) { padding: 8px 12px; border: 1px solid var(--premium-line); border-radius: 8px; background: #1b202c; color: var(--premium-text); }
+.control-audit { padding-left: 20px; line-height: 2; }
+.control-audit time { color: var(--premium-muted); }
+.one-time-code code { display: block; overflow-wrap: anywhere; padding: 16px; margin: 16px 0; background: #090c12; font-size: 18px; }
+@media (max-width: 640px) { .control-register { grid-template-columns: 1fr; } }
