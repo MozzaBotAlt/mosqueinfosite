@@ -1,4 +1,5 @@
 import express from 'express'
+import helmet from 'helmet'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
@@ -54,6 +55,7 @@ async function saveConfig(config) {
 }
 
 const app = express()
+app.use(helmet())
 app.disable('x-powered-by')
 app.use(express.json({ limit: '64kb', strict: true }))
 app.use((_request, response, next) => {
